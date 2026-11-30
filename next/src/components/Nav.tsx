@@ -2,19 +2,18 @@ import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-const links = [
-  { href: "/team/buffer", text: "Live Demo" },
-  { href: "https://github.com/timezoneio/timezoneio", text: "Open Source" },
-];
+import NavClocks from "src/components/NavClocks";
 
-const loginURL = "/login";
+const links = [
+  { href: "/", text: "Teams" },
+  { href: "/team", text: "Create team" },
+  ];
 
 type Props = {
   team?: string;
-  time?: string;
 };
 
-export default function Nav({ team, time }: Props) {
+export default function Nav({ team }: Props) {
   const [isOpen, setOpen] = useState<boolean>(false);
   return (
     <div className="px-6 pt-6 lg:px-8">
@@ -51,42 +50,37 @@ export default function Nav({ team, time }: Props) {
                 xmlns="http://www.w3.org/2000/svg"
                 fill="none"
                 viewBox="0 0 24 24"
-                stroke-width="1.5"
+                strokeWidth="1.5"
                 stroke="currentColor"
                 aria-hidden="true"
               >
                 <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                   d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5"
                 />
               </svg>
             </button>
           </div>
           <div className="hidden lg:flex lg:min-w-0 lg:flex-1 lg:justify-center lg:gap-x-12">
-            {time ? (
-              <div className="text-lg font-medium">{time}</div>
-            ) : (
-              links.map((l) => (
-                <Link
-                  key={l.href}
-                  href={l.href}
-                  className="font-semibold text-gray-900 hover:text-gray-900"
-                >
-                  {l.text}
-                </Link>
-              ))
-            )}
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="font-semibold text-gray-900 hover:text-gray-900"
+              >
+                {l.text}
+              </Link>
+            ))}
           </div>
           <div className="hidden lg:flex lg:min-w-0 lg:flex-1 lg:justify-end">
-            <a
-              href={loginURL}
-              className="inline-block rounded-lg px-3 py-1.5 text-sm font-semibold leading-6 text-gray-900 shadow-sm ring-1 ring-gray-900/10 hover:ring-gray-900/20"
-            >
-              Log in
-            </a>
+            <NavClocks />
           </div>
         </nav>
+        {/* Small screens: the clocks get their own row under the bar. */}
+        <div className="mt-3 flex justify-end lg:hidden">
+          <NavClocks />
+        </div>
         {isOpen && (
           <div role="dialog" aria-modal="true">
             <div className="fixed inset-0 z-10 overflow-y-auto bg-white px-6 py-6 lg:hidden">
@@ -115,13 +109,13 @@ export default function Nav({ team, time }: Props) {
                       xmlns="http://www.w3.org/2000/svg"
                       fill="none"
                       viewBox="0 0 24 24"
-                      stroke-width="1.5"
+                      strokeWidth="1.5"
                       stroke="currentColor"
                       aria-hidden="true"
                     >
                       <path
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                         d="M6 18L18 6M6 6l12 12"
                       />
                     </svg>
@@ -140,14 +134,6 @@ export default function Nav({ team, time }: Props) {
                         {l.text}
                       </Link>
                     ))}
-                  </div>
-                  <div className="py-6">
-                    <a
-                      href={loginURL}
-                      className="-mx-3 block rounded-lg py-2.5 px-3 text-base font-semibold leading-6 text-gray-900 hover:bg-gray-400/10"
-                    >
-                      Log in
-                    </a>
                   </div>
                 </div>
               </div>
