@@ -7,6 +7,7 @@ import { groupByTimezones } from "src/utils/transform";
 import { slugify, uniqueSlug } from "src/utils/slug";
 import { personSchema } from "src/utils/person";
 import { randomAvatarColor } from "src/utils/avatar";
+import { MAX_COMPARED_TEAMS, mergePeople } from "src/utils/teams";
 
 const teamSummary = {
   id: true,
@@ -123,6 +124,31 @@ export const teamRouter = router({
         }),
         ctx.prisma.user.deleteMany({ where: { teams: { none: {} } } }),
       ]);
+    }),
+
+  /**
+   * Several teams at once, for the compare view. People on more than one of the teams
+   * appear once. Unknown slugs are reported in `missing`; if none exist the call fails.
+   */
+  getMany: publicProcedure
+    .input(z.array(z.string().min(1)).min(1).max(MAX_COMPARED_TEAMS))
+    .query(async ({ ctx, input }) => {
+      const found = await ctx.prisma.team.findMany({
+        where: { slug: { in: input } },
+        include: { members: { include: { user: true } } },
+      });
+      if (found.length === 0) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "No matching teams found" });
+      }
+      // Keep the order the caller asked for.
+      const ordered = input.flatMap((slug) => found.filter((t) => t.slug === slug));
+      const people = mergePeople(ordered.map((t) => t.members.map((m) => m.user)));
+      return {
+        teams: ordered.map((t) => ({ id: t.id, slug: t.slug, name: t.name })),
+        missing: input.filter((slug) => !found.some((t) => t.slug === slug)),
+        people,
+        timezones: groupByTimezones(people),
+      };
     }),
 
   getBySlug: publicProcedure.input(z.string()).query(async ({ ctx, input }) => {

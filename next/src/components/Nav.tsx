@@ -6,6 +6,7 @@ import NavClocks from "src/components/NavClocks";
 
 const links = [
   { href: "/", text: "Teams" },
+  { href: "/teams", text: "Compare" },
   { href: "/team", text: "Create team" },
   ];
 

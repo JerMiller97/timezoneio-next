@@ -46,6 +46,12 @@ const Home: NextPage = () => {
                     &rarr;
                   </span>
                 </Link>
+                <Link
+                  href="/teams"
+                  className="inline-block rounded-lg px-4 py-1.5 text-base font-semibold leading-7 text-gray-900 shadow-sm ring-1 ring-gray-900/10 hover:ring-gray-900/20"
+                >
+                  Compare teams
+                </Link>
               </div>
             </div>
           </div>
