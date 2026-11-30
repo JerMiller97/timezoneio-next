@@ -1,45 +1,147 @@
-// import type { Team, TeamMember } from "@prisma/client";
 import { z } from "zod";
+import { Prisma } from "@prisma/client";
+import { TRPCError } from "@trpc/server";
 
 import { router, publicProcedure } from "../trpc";
 import { groupByTimezones } from "src/utils/transform";
-import { cleanUser } from "./user";
+import { slugify, uniqueSlug } from "src/utils/slug";
+import { personSchema } from "src/utils/person";
+import { randomAvatarColor } from "src/utils/avatar";
 
-function teamExclude<Team, Key extends keyof Team>(
-  t: Team,
-  keys: Key[]
-): Omit<Team, Key> {
-  for (const key of keys) {
-    delete t[key];
-  }
-  return t;
-}
+const teamSummary = {
+  id: true,
+  slug: true,
+  name: true,
+  _count: { select: { members: true } },
+} satisfies Prisma.TeamSelect;
 
 export const teamRouter = router({
-  getBySlug: publicProcedure.input(z.string()).query(async ({ ctx, input }) => {
-    const team = await ctx.prisma.team.findFirst({
-      where: {
-        slug: input,
-      },
-      include: {
-        TeamMember: {
-          include: {
-            member: true,
-          },
+  /** All teams, for the homepage. */
+  list: publicProcedure.query(({ ctx }) =>
+    ctx.prisma.team.findMany({ orderBy: { name: "asc" }, select: teamSummary })
+  ),
+
+  /**
+   * Create a team. Like the legacy app, if teams with a similar name already exist
+   * nothing is created and they are returned so the user can confirm
+   * (`allowDuplicateName: true`).
+   */
+  create: publicProcedure
+    .input(
+      z.object({
+        name: z.string().trim().min(1, "Please provide a name").max(100),
+        allowDuplicateName: z.boolean().default(false),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!input.allowDuplicateName) {
+        const similar = await ctx.prisma.team.findMany({
+          where: { name: { contains: input.name } },
+          orderBy: { name: "asc" },
+          select: teamSummary,
+        });
+        if (similar.length) return { status: "similar" as const, teams: similar };
+      }
+
+      const base = slugify(input.name);
+      // Retry if someone else grabbed the slug between the lookup and the insert.
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const taken = await ctx.prisma.team.findMany({
+          where: { slug: { startsWith: base } },
+          select: { slug: true },
+        });
+        const slug = uniqueSlug(base, taken.map((t) => t.slug));
+        try {
+          const team = await ctx.prisma.team.create({
+            data: { name: input.name, slug },
+            select: { id: true, slug: true, name: true },
+          });
+          return { status: "created" as const, team };
+        } catch (e) {
+          const isSlugClash =
+            e instanceof Prisma.PrismaClientKnownRequestError &&
+            e.code === "P2002";
+          if (!isSlugClash) throw e;
+        }
+      }
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "Could not find a free URL for this team. Try another name.",
+      });
+    }),
+
+  /** Rename a team. The slug (URL) stays the same. */
+  rename: publicProcedure
+    .input(
+      z.object({
+        id: z.string(),
+        name: z.string().trim().min(1, "Please provide a name").max(100),
+      })
+    )
+    .mutation(({ ctx, input }) =>
+      ctx.prisma.team.update({
+        where: { id: input.id },
+        data: { name: input.name },
+        select: { id: true, slug: true, name: true },
+      })
+    ),
+
+  /** Delete a team and any people who then belong to no team. */
+  delete: publicProcedure
+    .input(z.object({ id: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.prisma.$transaction([
+        ctx.prisma.team.delete({ where: { id: input.id } }),
+        ctx.prisma.user.deleteMany({ where: { teams: { none: {} } } }),
+      ]);
+    }),
+
+  /** Create a person and add them to a team. Gets a random avatar color unless one is given. */
+  addMember: publicProcedure
+    .input(z.object({ teamId: z.string(), person: personSchema }))
+    .mutation(({ ctx, input: { teamId, person } }) =>
+      ctx.prisma.user.create({
+        data: {
+          name: person.name,
+          location: person.location,
+          tz: person.tz,
+          workStart: person.workStart,
+          workEnd: person.workEnd,
+          avatarColor: person.avatarColor ?? randomAvatarColor(),
+          teams: { create: { teamId } },
         },
-      },
+      })
+    ),
+
+  /** Remove a person from a team; people left on no team are deleted. */
+  removeMember: publicProcedure
+    .input(z.object({ teamId: z.string(), userId: z.string() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.prisma.$transaction([
+        ctx.prisma.teamMember.deleteMany({
+          where: { teamId: input.teamId, userId: input.userId },
+        }),
+        ctx.prisma.user.deleteMany({ where: { teams: { none: {} } } }),
+      ]);
+    }),
+
+  getBySlug: publicProcedure.input(z.string()).query(async ({ ctx, input }) => {
+    const team = await ctx.prisma.team.findUnique({
+      where: { slug: input },
+      include: { members: { include: { user: true } } },
     });
 
-    if (!team?.id) {
-      throw new Error("Team not found");
+    if (!team) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "Team not found" });
     }
 
-    const users = team.TeamMember.map((tm) => tm.member);
-    const people = users.map((u) => cleanUser(u));
+    const people = team.members.map((m) => m.user);
     return {
-      ...teamExclude(team, ["inviteHash", "TeamMember"]),
+      id: team.id,
+      slug: team.slug,
+      name: team.name,
       people,
-      timezones: groupByTimezones(users),
+      timezones: groupByTimezones(people),
     };
   }),
 });
