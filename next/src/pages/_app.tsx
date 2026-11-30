@@ -1,23 +1,21 @@
 import Head from "next/head";
 import { type AppType } from "next/app";
-import { type Session } from "next-auth";
-import { SessionProvider } from "next-auth/react";
 
 import { trpc } from "../utils/trpc";
+import { ClockProvider } from "src/components/ClockProvider";
 
 import "../styles/globals.css";
 
-const MyApp: AppType<{ session: Session | null }> = ({
-  Component,
-  pageProps: { session, ...pageProps },
-}) => {
+const MyApp: AppType = ({ Component, pageProps }) => {
   return (
-    <SessionProvider session={session}>
+    <>
       <Head>
         <link rel="shortcut icon" href="/favicon.png" />
       </Head>
-      <Component {...pageProps} />
-    </SessionProvider>
+      <ClockProvider>
+        <Component {...pageProps} />
+      </ClockProvider>
+    </>
   );
 };
 
