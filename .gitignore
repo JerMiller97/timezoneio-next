@@ -16,3 +16,17 @@ public/js/bundles/*
 .elasticbeanstalk/*
 !.elasticbeanstalk/*.cfg.yml
 !.elasticbeanstalk/*.global.yml
+
+# logs pulled from the dev machine
+/.devlogs/
+
+# macOS
+.DS_Store
+
+# private working notes (mention local network details); not published
+/docs/NEXT_PLAN.md
+/docs/GIT_WORKFLOW.md
+/docs/PHASE2_QUESTIONS.md
+
+# local dev-machine tooling (sync/log scripts); not published
+/tools/
