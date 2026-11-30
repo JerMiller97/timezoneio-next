@@ -40,3 +40,7 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
+
+# local sqlite
+/prisma/*.db
+/prisma/*.db-journal
