@@ -21,20 +21,43 @@ const people = [
   },
 ];
 
+/**
+ * Safe to run again at any time (`npm run db:seed`): it never deletes anything. The demo team is
+ * created if missing, missing demo people are added, and existing demo people who have no map
+ * pin yet get their city and coordinates filled in. Anything else you changed is left alone.
+ */
 async function main() {
-  await prisma.team.deleteMany({ where: { slug: "demo" } });
-  await prisma.team.create({
-    data: {
-      slug: "demo",
-      name: "Demo Team",
-      members: {
-        create: people.map((p) => ({
-          user: { create: { ...p, avatarColor: randomAvatarColor() } },
-        })),
-      },
-    },
+  const team = await prisma.team.upsert({
+    where: { slug: "demo" },
+    update: {},
+    create: { slug: "demo", name: "Demo Team" },
   });
-  console.log(`Seeded team "demo" with ${people.length} people.`);
+  const members = await prisma.teamMember.findMany({
+    where: { teamId: team.id },
+    include: { user: true },
+  });
+
+  let added = 0;
+  let located = 0;
+  for (const p of people) {
+    const existing = members.find((m) => m.user.name === p.name)?.user;
+    if (!existing) {
+      await prisma.user.create({
+        data: { ...p, avatarColor: randomAvatarColor(), teams: { create: { teamId: team.id } } },
+      });
+      added++;
+    } else if (existing.lat == null || existing.long == null) {
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { lat: p.lat, long: p.long, location: existing.location ?? p.location },
+      });
+      located++;
+    }
+  }
+  console.log(
+    `Demo team ready: ${added} people added, ${located} given a map location, ` +
+      `${people.length - added - located} already fine.`
+  );
 }
 
 main().finally(() => prisma.$disconnect());
