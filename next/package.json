@@ -10,6 +10,7 @@
     "start": "next start",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:import": "tsx prisma/import-team.ts",
     "db:reset": "prisma db push --force-reset && npm run db:seed",
     "typecheck": "tsc --noEmit",
     "check": "npm run lint && npm run typecheck && npm test",
