@@ -5,6 +5,7 @@ import {
   contrastRatio,
   defaultAvatarColor,
   getInitials,
+  initialsFontSize,
   isValidAvatarColor,
   randomAvatarColor,
   readableTextColor,
@@ -70,5 +71,14 @@ describe("avatar colors", () => {
       const text = readableTextColor(color);
       expect(contrastRatio(color, text)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+
+  it("keeps initials inside the circle by shrinking long ones", () => {
+    expect(initialsFontSize("JM", 16, 7)).toBe(7); // short initials keep the preferred size
+    for (const initials of ["A", "JM", "FNW", "JNMS", "LNRA"]) {
+      const size = initialsFontSize(initials, 16, 7);
+      expect(size * 0.7 * initials.length).toBeLessThanOrEqual(16 * 0.78 + 1e-9);
+    }
+    expect(initialsFontSize("JNMS", 16, 7)).toBeLessThan(initialsFontSize("JM", 16, 7));
   });
 });

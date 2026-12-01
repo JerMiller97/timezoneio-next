@@ -11,6 +11,15 @@ export function getInitials(name: string | null | undefined): string {
   return capitals || trimmed.charAt(0).toUpperCase();
 }
 
+/**
+ * Font size (same unit as `diameter`) that keeps `initials` inside a circle: the preferred size
+ * for short initials, smaller for long ones ("JNMS"), so the circle itself never has to grow.
+ */
+export function initialsFontSize(initials: string, diameter: number, preferred: number): number {
+  const usable = diameter * 0.78; // leave a margin; the circle is narrower than its diameter off-centre
+  return Math.min(preferred, usable / (Math.max(1, initials.length) * 0.7)); // capitals are about 0.7em wide
+}
+
 /** Palette offered for initials avatars (also the pool for random assignment). */
 export const AVATAR_COLORS = [
   "#DC2626", // red

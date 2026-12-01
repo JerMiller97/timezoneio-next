@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { User } from "@prisma/client";
 import world from "world-atlas/countries-50m.json";
 
-import { getInitials, defaultAvatarColor, readableTextColor } from "src/utils/avatar";
+import { getInitials, defaultAvatarColor, initialsFontSize, readableTextColor } from "src/utils/avatar";
 import { MAP_HEIGHT, MAP_WIDTH, polygonsToPath, project } from "src/utils/projection";
 import { polygonsOf, type Topology } from "src/utils/topo";
 import { formatClock, utcOffsetLabel } from "src/utils/clock";
@@ -258,6 +258,7 @@ export default function WorldMap({
         {pins.map(({ person: p, x, y }) => {
           const color = p.avatarColor ?? defaultAvatarColor(p.name);
           const working = isWorkingAt(now, p.tz, p.workStart, p.workEnd);
+          const initials = getInitials(p.name);
           return (
             <Link key={p.id} href={`/person/${p.id}`} aria-label={p.name ?? "Person"}>
               <g transform={`translate(${x} ${y})`} className="cursor-pointer">
@@ -271,12 +272,12 @@ export default function WorldMap({
                 <text
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fontSize={7 / view.k}
+                  fontSize={initialsFontSize(initials, 16, 7) / view.k}
                   fontWeight={600}
                   fill={readableTextColor(color)}
                   className="pointer-events-none"
                 >
-                  {getInitials(p.name)}
+                  {initials}
                 </text>
               </g>
             </Link>

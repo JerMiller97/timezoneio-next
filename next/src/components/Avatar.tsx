@@ -4,6 +4,7 @@ import Image from "next/image";
 import {
   defaultAvatarColor,
   getInitials,
+  initialsFontSize,
   readableTextColor,
 } from "src/utils/avatar";
 
@@ -50,6 +51,7 @@ export default function Avatar({
   }
 
   const background = color || defaultAvatarColor(name);
+  const initials = getInitials(name);
   return (
     <div
       role="img"
@@ -59,12 +61,12 @@ export default function Avatar({
       style={{
         width: size,
         height: size,
-        fontSize: Math.round(size * 0.35),
+        fontSize: Math.round(initialsFontSize(initials, size, size * 0.35)),
         backgroundColor: background,
         color: readableTextColor(background),
       }}
     >
-      {getInitials(name)}
+      {initials}
     </div>
   );
 }

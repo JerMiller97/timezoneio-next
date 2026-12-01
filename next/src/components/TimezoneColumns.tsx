@@ -29,9 +29,9 @@ export default function TimezoneColumns({ timezones }: { timezones: TimezoneGrou
 
       <div className="flex-cols mt-4 flex justify-center gap-4">
         {timezones.map((t) => (
-          <div key={t.utcOffset} className="w-24 text-center">
+          <div key={t.utcOffset} className="w-28 text-center">
             <h2 className="whitespace-nowrap font-medium tabular-nums">{formatClockAtOffset(shown, t.utcOffset, timeFormat)}</h2>
-            <p className="mw-full h-5 truncate text-xs text-slate-500">
+            <p className="min-h-5 break-words text-xs text-slate-500">
               {getMostPopularCity(t.people)}
             </p>
             <div className="mt-4">
@@ -52,7 +52,7 @@ export default function TimezoneColumns({ timezones }: { timezones: TimezoneGrou
                     >
                       <Avatar src={p.avatar} name={p.name} color={p.avatarColor} size={64} />
                     </div>
-                    <div className="mt-1 h-5 overflow-hidden text-ellipsis text-sm text-slate-600">
+                    <div className="mt-1 break-words px-1 text-sm leading-tight text-slate-600">
                       {p.name}
                     </div>
                   </Link>
