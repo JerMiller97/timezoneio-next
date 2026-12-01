@@ -15,7 +15,7 @@ const CreateTeam: NextPage = () => {
   const create = trpc.team.create.useMutation({
     onSuccess: (result) => {
       if (result.status === "created") {
-        void router.push(`/team/${result.team.slug}?manage=1&created=1`);
+        void router.push(`/team/${result.team.slug}/manage?created=1`);
       }
     },
   });

@@ -19,7 +19,7 @@ const Home: NextPage = () => {
         />
       </Head>
       <div
-        className="isolate bg-white"
+        className="isolate min-h-screen bg-white"
         style={{
           backgroundImage: `radial-gradient(circle at 34% 290px, rgb(196 208 241 / 70%) 0, transparent 45%, transparent 100%)`,
         }}
@@ -47,10 +47,10 @@ const Home: NextPage = () => {
                   </span>
                 </Link>
                 <Link
-                  href="/teams"
+                  href="/map"
                   className="inline-block rounded-lg px-4 py-1.5 text-base font-semibold leading-7 text-gray-900 shadow-sm ring-1 ring-gray-900/10 hover:ring-gray-900/20"
                 >
-                  Compare teams
+                  World map
                 </Link>
               </div>
             </div>

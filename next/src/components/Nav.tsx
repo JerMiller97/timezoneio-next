@@ -7,7 +7,7 @@ type Props = {
   team?: string;
 };
 
-/** Logo (home), the team name when on a team page, and the clocks. Pages link to each other from the home page. */
+/** Logo and a Home link, the team name when on a team page, and the clocks. Pages link to each other from the home page. */
 export default function Nav({ team }: Props) {
   return (
     <div className="px-6 pt-6 lg:px-8">
@@ -23,7 +23,13 @@ export default function Nav({ team }: Props) {
               alt="Timezone.io Logo"
             />
           </Link>
-          {team && <h1 className="ml-3 truncate text-lg font-medium">{team}</h1>}
+          <Link
+            href="/"
+            className="ml-2 rounded-md px-2 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+          >
+            Home
+          </Link>
+          {team && <h1 className="ml-2 truncate text-lg font-medium">{team}</h1>}
         </div>
         <NavClocks />
       </nav>

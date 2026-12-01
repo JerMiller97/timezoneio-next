@@ -116,6 +116,28 @@ export const teamRouter = router({
       })
     ),
 
+  /** People who are not on this team yet (for adding someone who is already on another team). */
+  otherPeople: publicProcedure
+    .input(z.object({ teamId: z.string() }))
+    .query(({ ctx, input }) =>
+      ctx.prisma.user.findMany({
+        where: { teams: { none: { teamId: input.teamId } } },
+        orderBy: { name: "asc" },
+        include: { teams: { include: { team: { select: { name: true } } } } },
+      })
+    ),
+
+  /** Put an existing person on another team. They stay one person, shown once everywhere. */
+  addExistingMember: publicProcedure
+    .input(z.object({ teamId: z.string(), userId: z.string() }))
+    .mutation(({ ctx, input }) =>
+      ctx.prisma.teamMember.upsert({
+        where: { teamId_userId: { teamId: input.teamId, userId: input.userId } },
+        create: { teamId: input.teamId, userId: input.userId },
+        update: {},
+      })
+    ),
+
   /** Remove a person from a team; people left on no team are deleted. */
   removeMember: publicProcedure
     .input(z.object({ teamId: z.string(), userId: z.string() }))
