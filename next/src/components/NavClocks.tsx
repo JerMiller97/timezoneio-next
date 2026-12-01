@@ -9,7 +9,7 @@ function Clock({ label, value, title }: { label: string; value: string; title?: 
       <div className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
         {label}
       </div>
-      <div className="min-w-[6.5rem] font-mono text-base font-medium tabular-nums">{value}</div>
+      <div className="w-[11ch] whitespace-nowrap font-mono text-base font-medium tabular-nums">{value}</div>
     </div>
   );
 }
@@ -36,7 +36,7 @@ export default function NavClocks() {
         type="button"
         onClick={() => setTimeFormat(timeFormat === "12h" ? "24h" : "12h")}
         title="Switch your time between 12-hour and 24-hour"
-        className="rounded px-1.5 py-0.5 text-xs font-semibold text-slate-600 ring-1 ring-slate-300 hover:bg-slate-100"
+        className="w-10 shrink-0 rounded py-0.5 text-center text-xs font-semibold tabular-nums text-slate-600 ring-1 ring-slate-300 hover:bg-slate-100"
       >
         {timeFormat}
       </button>

@@ -69,7 +69,8 @@ const Person: NextPage = () => {
                 </p>
                 <p className="text-sm text-slate-500">{person.tz}</p>
                 <p className="mt-1 text-sm text-slate-500">
-                  Works {formatMinutes(person.workStart)} to {formatMinutes(person.workEnd)} (local)
+                  Works {formatMinutes(person.workStart, timeFormat)} to{" "}
+                  {formatMinutes(person.workEnd, timeFormat)} (local)
                 </p>
 
                 <div className="mt-6 flex flex-wrap justify-center gap-2">
