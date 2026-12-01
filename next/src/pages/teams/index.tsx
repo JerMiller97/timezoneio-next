@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 
 import { trpc } from "src/utils/trpc";
-import { parseSlugs, serializeSlugs, toggleSlug } from "src/utils/teams";
+import { parseSlugs, serializeSlugs } from "src/utils/teams";
 import Nav from "src/components/Nav";
 import TimezoneColumns from "src/components/TimezoneColumns";
+import TeamPicker from "src/components/TeamPicker";
 
 /**
  * Compare view: pick one or several teams and see them merged into one set of timezone
@@ -57,47 +58,11 @@ const Teams: NextPage = () => {
             </p>
           )}
 
-          <div className="mt-4 flex flex-wrap items-center gap-2">
-            {all.data?.map((t) => {
-              const on = slugs.includes(t.slug);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => select(toggleSlug(slugs, t.slug))}
-                  className={
-                    "rounded-full px-3 py-1 text-sm font-semibold ring-1 transition " +
-                    (on
-                      ? "bg-sky-700 text-white ring-sky-700 hover:bg-sky-600"
-                      : "bg-white text-slate-700 ring-slate-300 hover:bg-slate-50")
-                  }
-                >
-                  {t.name} <span className={on ? "text-sky-200" : "text-slate-400"}>{t._count.members}</span>
-                </button>
-              );
-            })}
-            {all.data && all.data.length > 1 && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => select(all.data.map((t) => t.slug))}
-                  className="px-2 text-sm font-semibold text-sky-700 hover:underline"
-                >
-                  All
-                </button>
-                {slugs.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => select([])}
-                    className="px-2 text-sm font-semibold text-sky-700 hover:underline"
-                  >
-                    Clear
-                  </button>
-                )}
-              </>
-            )}
-          </div>
+          {all.data && (
+            <div className="mt-4">
+              <TeamPicker teams={all.data} selected={slugs} onChange={select} />
+            </div>
+          )}
         </section>
 
         {router.isReady && slugs.length === 0 && all.data && all.data.length > 0 && (
