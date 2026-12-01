@@ -40,3 +40,54 @@ export function formatUtcClock(date: Date): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${p(date.getUTCHours())}:${p(date.getUTCMinutes())}:${p(date.getUTCSeconds())}`;
 }
+
+/** Minutes after local midnight (0-1439) at `date` in the IANA timezone `tz`, or null if `tz` is unknown. */
+export function localMinutes(date: Date, tz: string): number | null {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      hour: "numeric",
+      minute: "numeric",
+      hourCycle: "h23",
+      timeZone: tz,
+    }).formatToParts(date);
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const h = get("hour");
+    const m = get("minute");
+    return Number.isNaN(h) || Number.isNaN(m) ? null : (h % 24) * 60 + m;
+  } catch {
+    return null;
+  }
+}
+
+/** Label for a time-slider offset: 0 -> "Now", 180 -> "+3h", -90 -> "-1h 30m", 45 -> "+45m". */
+export function formatOffset(minutes: number): string {
+  if (minutes === 0) return "Now";
+  const sign = minutes < 0 ? "-" : "+";
+  const abs = Math.abs(minutes);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return sign + [h ? `${h}h` : "", m ? `${m}m` : ""].filter(Boolean).join(" ");
+}
+
+/** "GMT+05:30" -> "UTC+5:30", "GMT-08:00" -> "UTC-8", "GMT" -> "UTC". Unrecognised text is returned as is. */
+export function gmtOffsetToUtcLabel(text: string): string {
+  if (text === "GMT" || text === "UTC") return "UTC";
+  const match = /^GMT([+-])(\d{1,2})(?::(\d{2}))?$/.exec(text);
+  if (!match) return text;
+  const [, sign, hours, minutes] = match;
+  return `UTC${sign}${Number(hours)}${minutes && minutes !== "00" ? `:${minutes}` : ""}`;
+}
+
+/** The zone's offset from UTC at `date`, e.g. "UTC-5" (New York in winter) or "UTC+5:30". "" if `tz` is unknown. */
+export function utcOffsetLabel(date: Date, tz: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: tz,
+      timeZoneName: "longOffset",
+    }).formatToParts(date);
+    const name = parts.find((p) => p.type === "timeZoneName")?.value;
+    return name ? gmtOffsetToUtcLabel(name) : "";
+  } catch {
+    return "";
+  }
+}

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { formatClock, formatClockAtOffset, formatUtcClock, isTimeFormat } from "src/utils/clock";
+import {
+  formatClock,
+  formatClockAtOffset,
+  formatOffset,
+  formatUtcClock,
+  isTimeFormat,
+  gmtOffsetToUtcLabel,
+  localMinutes,
+  utcOffsetLabel,
+} from "src/utils/clock";
 
 describe("formatClock", () => {
   const noonUtc = new Date("2024-01-15T12:00:00Z");
@@ -61,5 +70,67 @@ describe("isTimeFormat", () => {
     expect(isTimeFormat("24h")).toBe(true);
     expect(isTimeFormat("military")).toBe(false);
     expect(isTimeFormat(null)).toBe(false);
+  });
+});
+
+describe("localMinutes", () => {
+  it("returns minutes after local midnight in the given zone", () => {
+    const d = new Date("2024-01-15T12:30:00Z");
+    expect(localMinutes(d, "UTC")).toBe(12 * 60 + 30);
+    expect(localMinutes(d, "America/New_York")).toBe(7 * 60 + 30);
+    expect(localMinutes(d, "Asia/Kolkata")).toBe(18 * 60);
+  });
+
+  it("treats midnight as 0, not 1440", () => {
+    expect(localMinutes(new Date("2024-01-15T00:00:00Z"), "UTC")).toBe(0);
+  });
+
+  it("follows daylight saving time", () => {
+    const summer = new Date("2024-07-15T12:00:00Z");
+    expect(localMinutes(summer, "America/New_York")).toBe(8 * 60);
+  });
+
+  it("returns null for an unknown zone", () => {
+    expect(localMinutes(new Date(), "Not/AZone")).toBeNull();
+  });
+});
+
+describe("formatOffset", () => {
+  it("labels slider offsets", () => {
+    expect(formatOffset(0)).toBe("Now");
+    expect(formatOffset(180)).toBe("+3h");
+    expect(formatOffset(-90)).toBe("-1h 30m");
+    expect(formatOffset(45)).toBe("+45m");
+    expect(formatOffset(-720)).toBe("-12h");
+  });
+});
+
+describe("gmtOffsetToUtcLabel", () => {
+  it("shortens Intl's long offsets", () => {
+    expect(gmtOffsetToUtcLabel("GMT")).toBe("UTC");
+    expect(gmtOffsetToUtcLabel("GMT+01:00")).toBe("UTC+1");
+    expect(gmtOffsetToUtcLabel("GMT-08:00")).toBe("UTC-8");
+    expect(gmtOffsetToUtcLabel("GMT+05:30")).toBe("UTC+5:30");
+    expect(gmtOffsetToUtcLabel("GMT+12:45")).toBe("UTC+12:45");
+  });
+  it("passes other text through", () => {
+    expect(gmtOffsetToUtcLabel("PST")).toBe("PST");
+  });
+});
+
+describe("utcOffsetLabel", () => {
+  const winter = new Date("2024-01-15T12:00:00Z");
+  const summer = new Date("2024-07-15T12:00:00Z");
+
+  it("gives the offset of a zone", () => {
+    expect(utcOffsetLabel(winter, "UTC")).toBe("UTC");
+    expect(utcOffsetLabel(winter, "Asia/Kolkata")).toBe("UTC+5:30");
+    expect(utcOffsetLabel(winter, "America/New_York")).toBe("UTC-5");
+  });
+  it("follows daylight saving time", () => {
+    expect(utcOffsetLabel(summer, "America/New_York")).toBe("UTC-4");
+  });
+  it("is empty for an unknown zone", () => {
+    expect(utcOffsetLabel(winter, "Not/AZone")).toBe("");
   });
 });
