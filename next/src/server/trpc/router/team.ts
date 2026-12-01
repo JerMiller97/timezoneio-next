@@ -106,6 +106,8 @@ export const teamRouter = router({
           name: person.name,
           location: person.location,
           tz: person.tz,
+          lat: person.lat ?? null,
+          long: person.long ?? null,
           workStart: person.workStart,
           workEnd: person.workEnd,
           avatarColor: person.avatarColor ?? randomAvatarColor(),

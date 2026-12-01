@@ -27,6 +27,9 @@ export const personSchema = z
       .max(200)
       .nullish()
       .transform((v) => v || null),
+    /** Map pin from a picked city; `null` clears it, omitted leaves it unchanged. */
+    lat: z.number().min(-90).max(90).nullish(),
+    long: z.number().min(-180).max(180).nullish(),
     tz: z.string().refine(isValidTimezone, "Please pick a valid timezone"),
     avatarColor: z
       .string()

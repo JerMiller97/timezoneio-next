@@ -24,6 +24,13 @@ describe("personSchema", () => {
     expect(parsed.location).toBeNull();
   });
 
+  it("accepts a map pin and rejects out-of-range coordinates", () => {
+    expect(personSchema.parse({ ...valid, lat: 38.7, long: -9.1 })).toMatchObject({ lat: 38.7, long: -9.1 });
+    expect(personSchema.parse({ ...valid, lat: null, long: null })).toMatchObject({ lat: null, long: null });
+    expect(personSchema.safeParse({ ...valid, lat: 91, long: 0 }).success).toBe(false);
+    expect(personSchema.safeParse({ ...valid, lat: 0, long: 181 }).success).toBe(false);
+  });
+
   it("rejects a blank name", () => {
     expect(personSchema.safeParse({ ...valid, name: "   " }).success).toBe(false);
   });

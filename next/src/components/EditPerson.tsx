@@ -4,9 +4,11 @@ import type { User } from "@prisma/client";
 import { trpc } from "src/utils/trpc";
 import { personSchema, timezoneNames } from "src/utils/person";
 import { randomAvatarColor } from "src/utils/avatar";
-import { parseTimeInput, toTimeInput } from "src/utils/workHours";
+import { DEFAULT_WORK_END, DEFAULT_WORK_START } from "src/utils/workHours";
 import Avatar from "src/components/Avatar";
 import AvatarColorPicker from "src/components/AvatarColorPicker";
+import CityInput from "src/components/CityInput";
+import TimeSelect from "src/components/TimeSelect";
 
 type Props = {
   teamId: string;
@@ -32,13 +34,17 @@ export default function EditPerson({ teamId, person, onAdded }: Props) {
   const utils = trpc.useContext();
   const [name, setName] = useState(person?.name ?? "");
   const [location, setLocation] = useState(person?.location ?? "");
+  // Map pin: set when a suggested city is picked, cleared when the location text is edited.
+  const [pin, setPin] = useState<{ lat: number; long: number } | null>(
+    person?.lat != null && person.long != null ? { lat: person.lat, long: person.long } : null
+  );
   const [tz, setTz] = useState(person?.tz ?? browserTimezone());
   // New people start with a random color; existing people keep theirs (possibly none).
   const [color, setColor] = useState<string | null>(
     person ? person.avatarColor : randomAvatarColor()
   );
-  const [start, setStart] = useState(toTimeInput(person?.workStart ?? 540));
-  const [end, setEnd] = useState(toTimeInput(person?.workEnd ?? 1020));
+  const [start, setStart] = useState(person?.workStart ?? DEFAULT_WORK_START);
+  const [end, setEnd] = useState(person?.workEnd ?? DEFAULT_WORK_END);
   const [error, setError] = useState("");
 
   const add = trpc.team.addMember.useMutation({
@@ -60,18 +66,15 @@ export default function EditPerson({ teamId, person, onAdded }: Props) {
   };
 
   const submit = () => {
-    const workStart = parseTimeInput(start);
-    const workEnd = parseTimeInput(end);
-    if (workStart === null || workEnd === null) {
-      return setError("Please enter valid working hours");
-    }
     const parsed = personSchema.safeParse({
       name,
       location,
       tz,
+      lat: pin?.lat ?? null,
+      long: pin?.long ?? null,
       avatarColor: color ?? undefined,
-      workStart,
-      workEnd,
+      workStart: start,
+      workEnd: end,
     });
     if (!parsed.success) {
       return setError(parsed.error.issues[0]?.message ?? "Invalid details");
@@ -121,18 +124,33 @@ export default function EditPerson({ teamId, person, onAdded }: Props) {
         />
       </label>
 
-      <label className="block">
-        <span className="mb-1 block text-sm text-slate-600">Location</span>
-        <input
+      <div>
+        <label htmlFor="person-location" className="mb-1 block text-sm text-slate-600">
+          Location
+        </label>
+        <CityInput
+          id="person-location"
           className={input}
           value={location}
-          placeholder="e.g. Lisbon, Portugal"
-          onChange={(e) => {
+          placeholder="Start typing a city, e.g. Lisbon"
+          onTextChange={(text) => {
             touch();
-            setLocation(e.target.value);
+            setLocation(text);
+            setPin(null);
+          }}
+          onPick={(c) => {
+            touch();
+            setLocation(c.label);
+            setTz(c.timezone);
+            setPin({ lat: c.lat, long: c.lng });
           }}
         />
-      </label>
+        <p className="mt-1 text-xs text-slate-500">
+          {pin
+            ? `Map pin set (${pin.lat.toFixed(2)}, ${pin.long.toFixed(2)}).`
+            : "Pick a suggestion to fill the timezone and place a map pin."}
+        </p>
+      </div>
 
       <label className="block">
         <span className="mb-1 block text-sm text-slate-600">Timezone</span>
@@ -156,25 +174,23 @@ export default function EditPerson({ teamId, person, onAdded }: Props) {
       <div className="flex gap-4">
         <label className="block flex-1">
           <span className="mb-1 block text-sm text-slate-600">Work starts</span>
-          <input
-            type="time"
+          <TimeSelect
             className={input}
             value={start}
-            onChange={(e) => {
+            onChange={(m) => {
               touch();
-              setStart(e.target.value);
+              setStart(m);
             }}
           />
         </label>
         <label className="block flex-1">
           <span className="mb-1 block text-sm text-slate-600">Work ends</span>
-          <input
-            type="time"
+          <TimeSelect
             className={input}
             value={end}
-            onChange={(e) => {
+            onChange={(m) => {
               touch();
-              setEnd(e.target.value);
+              setEnd(m);
             }}
           />
         </label>

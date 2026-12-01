@@ -33,6 +33,9 @@ export const userRouter = router({
           name: person.name,
           location: person.location,
           tz: person.tz,
+          ...(person.lat !== undefined && person.long !== undefined
+            ? { lat: person.lat, long: person.long }
+            : {}),
           workStart: person.workStart,
           workEnd: person.workEnd,
           ...(person.avatarColor ? { avatarColor: person.avatarColor } : {}),
